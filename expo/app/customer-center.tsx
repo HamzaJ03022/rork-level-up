@@ -22,7 +22,7 @@ import {
   AlertCircle,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
-import { useRevenueCat } from '@/store/revenuecat-store';
+import { useRevenueCat, PRO_ENTITLEMENT_ID } from '@/store/revenuecat-store';
 
 export default function CustomerCenterScreen() {
   const router = useRouter();
@@ -49,7 +49,7 @@ export default function CustomerCenterScreen() {
       const result = await restorePurchases();
       
       if (result.success) {
-        const hasActiveEntitlement = result.customerInfo?.entitlements.active['Level up Pro'];
+        const hasActiveEntitlement = result.customerInfo?.entitlements.active[PRO_ENTITLEMENT_ID];
         
         if (hasActiveEntitlement) {
           Alert.alert(

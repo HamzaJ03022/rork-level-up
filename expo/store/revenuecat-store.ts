@@ -54,8 +54,15 @@ const getRCToken = (): string => {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
+/**
+ * The RevenueCat entitlement ID that gates Pro features.
+ * ⚠️ Must match the entitlement configured in the RevenueCat dashboard exactly.
+ * If the dashboard entitlement is renamed, update this constant (single source of truth).
+ */
+export const PRO_ENTITLEMENT_ID = 'Level Up Pro';
+
 const RC_API_KEY = getRCToken();
-const ENTITLEMENT_ID = 'Level Up Pro';
+const ENTITLEMENT_ID = PRO_ENTITLEMENT_ID;
 const IS_EXPO_GO = Constants.appOwnership === 'expo';
 
 // ─── Lazy Native Module Loader ────────────────────────────────────────────────
@@ -193,6 +200,22 @@ export const [RevenueCatProvider, useRevenueCat] = createContextHook(() => {
     }
   }, []);
 
+  /**
+   * Logs out the current app user ID in RevenueCat.
+   * Call when the user deletes their account or signs out, so anonymous
+   * purchase history isn't carried over to the next person on the device.
+   */
+  const logOut = useCallback(async (): Promise<void> => {
+    if (!purchasesInstance) return;
+    try {
+      await purchasesInstance.logOut();
+      setCustomerInfo(null);
+      console.log('[RevenueCat] User logged out');
+    } catch (err) {
+      console.error('[RevenueCat] LogOut error:', err);
+    }
+  }, []);
+
   const restorePurchases = useCallback(async (): Promise<RestoreResult> => {
     if (!purchasesInstance) {
       console.warn('[RevenueCat] SDK not configured');
@@ -245,6 +268,7 @@ export const [RevenueCatProvider, useRevenueCat] = createContextHook(() => {
     activeSubscription: getActiveSubscription(),
     purchasePackage,
     restorePurchases,
+    logOut,
     fetchCustomerInfo,
     fetchOfferings,
   };

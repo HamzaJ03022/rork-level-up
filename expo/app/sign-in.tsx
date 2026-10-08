@@ -205,6 +205,14 @@ export default function SignInScreen() {
               </Pressable>
             </View>
 
+            <View style={styles.forgotRow}>
+              <Link href={'/forgot-password' as Href} asChild>
+                <Pressable testID="sign-in-forgot-password" hitSlop={8}>
+                  <Text style={styles.forgotText}>Forgot password?</Text>
+                </Pressable>
+              </Link>
+            </View>
+
             <Pressable
               style={({ pressed }) => [
                 styles.signInButton,
@@ -354,6 +362,15 @@ const styles = StyleSheet.create({
   },
   signInButtonDisabled: {
     opacity: 0.6,
+  },
+  forgotRow: {
+    alignItems: 'flex-end',
+    marginBottom: 8,
+  },
+  forgotText: {
+    color: Colors.dark.primary,
+    fontSize: 14,
+    fontWeight: '500' as const,
   },
   signInButtonText: {
     fontSize: 17,

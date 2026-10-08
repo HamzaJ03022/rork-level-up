@@ -18,6 +18,7 @@ interface UserState {
   addRoutine: (routine: Routine) => void;
   toggleRoutineCompletion: (id: string, completed: boolean) => void;
   removeRoutine: (id: string) => void;
+  resetAllData: () => void;
   markTipCompleted: (tipId: string) => void;
   setOnboarded: (value: boolean) => void;
   setAIAnalysis: (results: AIAnalysisResult) => void;
@@ -75,6 +76,17 @@ export const useUserStore = create<UserState>()(
           routines: (state.profile.routines ?? []).filter(routine => routine.id !== id)
         } : null
       })),
+
+      /**
+       * Hard-resets all persisted user data (profile, onboarding flag, AI results).
+       * Used by account deletion — the persist middleware writes the cleared
+       * defaults back to AsyncStorage, effectively wiping device data.
+       */
+      resetAllData: () => set({
+        profile: null,
+        isOnboarded: false,
+        aiAnalysis: { lastAnalysis: null, results: null },
+      }),
       
       markTipCompleted: (tipId) => set((state) => ({
         profile: state.profile ? {

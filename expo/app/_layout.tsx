@@ -96,7 +96,10 @@ function AuthGate() {
   useEffect(() => {
     if (!isLoaded) return;
 
-    const inAuthGroup = segments[0] === 'sign-in' || segments[0] === 'sign-up';
+    const inAuthGroup =
+      segments[0] === 'sign-in' ||
+      segments[0] === 'sign-up' ||
+      segments[0] === 'forgot-password';
 
     if (!isSignedIn && !inAuthGroup) {
       console.log('[Auth] Not signed in, redirecting to sign-in');
@@ -159,6 +162,12 @@ function RootLayoutNav() {
       />
       <Stack.Screen 
         name="sign-up" 
+        options={{ 
+          headerShown: false,
+        }} 
+      />
+      <Stack.Screen 
+        name="forgot-password" 
         options={{ 
           headerShown: false,
         }} 

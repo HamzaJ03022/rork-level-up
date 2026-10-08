@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { X, Check, Crown, Zap, Star, Sparkles } from 'lucide-react-native';
 import Colors from '@/constants/colors';
-import { useRevenueCat } from '@/store/revenuecat-store';
+import { useRevenueCat, PRO_ENTITLEMENT_ID } from '@/store/revenuecat-store';
 type PurchasesPackage = any;
 import LegalLinks from '@/components/LegalLinks';
 
@@ -116,7 +116,7 @@ export default function PaywallScreen() {
       const result = await restorePurchases();
       
       if (result.success) {
-        const hasActiveEntitlement = result.customerInfo?.entitlements.active['Level up Pro'];
+        const hasActiveEntitlement = result.customerInfo?.entitlements.active[PRO_ENTITLEMENT_ID];
         
         if (hasActiveEntitlement) {
           Alert.alert(

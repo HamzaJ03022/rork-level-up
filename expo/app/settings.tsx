@@ -1,12 +1,28 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, TextInput, Pressable, Switch, Platform, Image } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { StyleSheet, Text, View, ScrollView, TextInput, Pressable, Platform, Image, Alert } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import Colors from '@/constants/colors';
 import { useUserStore } from '@/store/user-store';
-import { Save, Camera, ArrowLeft, FileText, Shield, ChevronRight } from 'lucide-react-native';
+import { Save, Camera, ArrowLeft, FileText, Shield, ChevronRight, Trash2 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Linking } from 'react-native';
 import { LEGAL_URLS } from '@/constants/legal';
+import { useUser } from '@clerk/clerk-expo';
+import { useRevenueCat } from '@/store/revenuecat-store';
+
+/**
+ * Hook that tolerates a missing ClerkProvider (web preview / no key).
+ * Returns null instead of throwing when auth isn't configured.
+ */
+const useOptionalAccountDeletion = () => {
+  try {
+    const { user, isLoaded } = useUser();
+    if (!user?.delete) return null;
+    return { deleteUser: () => user.delete(), isAuthLoaded: isLoaded };
+  } catch {
+    return null;
+  }
+};
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -34,12 +50,50 @@ export default function SettingsScreen() {
   const [facePhoto, setFacePhoto] = useState<string | undefined>(profile?.facePhoto);
   const [bodyPhoto, setBodyPhoto] = useState<string | undefined>(profile?.bodyPhoto);
   
-  // Notification settings
-  const [dailyReminders, setDailyReminders] = useState(true);
-  const [progressReminders, setProgressReminders] = useState(true);
-  
   // Error states
   const [photoError, setPhotoError] = useState<string | null>(null);
+
+  const resetAllData = useUserStore(state => state.resetAllData);
+  const { logOut: logOutPurchases } = useRevenueCat();
+  const accountDeletion = useOptionalAccountDeletion();
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteAccount = useCallback(() => {
+    Alert.alert(
+      'Delete Account?',
+      'This permanently deletes your account and all data stored on this device \u2014 profile, routines, progress photos and AI analyses. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setIsDeleting(true);
+            try {
+              // 1. Delete the Clerk account (also signs the user out,
+              //    which triggers the AuthGate redirect).
+              if (accountDeletion) {
+                await accountDeletion.deleteUser();
+              }
+              // 2. Detach purchase history from this device.
+              await logOutPurchases();
+              // 3. Wipe all locally stored app data.
+              resetAllData();
+              console.log('[Settings] Account deleted, local data wiped');
+            } catch (err) {
+              console.error('[Settings] Account deletion error:', err);
+              Alert.alert(
+                'Deletion Failed',
+                'We could not delete your account. Please check your connection and try again.'
+              );
+            } finally {
+              setIsDeleting(false);
+            }
+          },
+        },
+      ]
+    );
+  }, [accountDeletion, logOutPurchases, resetAllData]);
   
   const handlePickFacePhoto = async () => {
     try {
@@ -330,38 +384,31 @@ export default function SettingsScreen() {
           )}
         </View>
         
-        <Text style={styles.sectionTitle}>Notifications</Text>
-        
-        <View style={styles.settingItem}>
-          <View style={styles.settingTextContainer}>
-            <Text style={styles.settingTitle}>Daily Routine Reminders</Text>
-            <Text style={styles.settingDescription}>
-              Receive reminders for your daily routines
-            </Text>
+        <Text style={styles.sectionTitle}>Danger Zone</Text>
+
+        <Pressable
+          style={styles.deleteRow}
+          onPress={handleDeleteAccount}
+          disabled={isDeleting}
+          testID="settings-delete-account"
+        >
+          <View style={styles.legalRowLeft}>
+            {isDeleting ? (
+              <Text style={styles.deletingText}>Deleting…</Text>
+            ) : (
+              <>
+                <Trash2 size={20} color={Colors.dark.error} />
+                <Text style={styles.deleteRowText}>Delete Account</Text>
+              </>
+            )}
           </View>
-          <Switch
-            value={dailyReminders}
-            onValueChange={setDailyReminders}
-            trackColor={{ false: Colors.dark.inactive, true: Colors.dark.primary }}
-            thumbColor="#FFFFFF"
-          />
-        </View>
-        
-        <View style={styles.settingItem}>
-          <View style={styles.settingTextContainer}>
-            <Text style={styles.settingTitle}>Progress Photo Reminders</Text>
-            <Text style={styles.settingDescription}>
-              Get reminded to take progress photos weekly
-            </Text>
-          </View>
-          <Switch
-            value={progressReminders}
-            onValueChange={setProgressReminders}
-            trackColor={{ false: Colors.dark.inactive, true: Colors.dark.primary }}
-            thumbColor="#FFFFFF"
-          />
-        </View>
-        
+          {!isDeleting && <ChevronRight size={18} color={Colors.dark.inactive} />}
+        </Pressable>
+
+        <Text style={styles.deleteDescription}>
+          Permanently deletes your account and all data stored on this device.
+        </Text>
+
         <View style={styles.saveButtonContainer}>
           <Pressable 
             style={styles.saveButton}
@@ -575,5 +622,32 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500' as const,
     color: Colors.dark.text,
+  },
+  deleteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.25)',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 8,
+  },
+  deleteRowText: {
+    fontSize: 16,
+    fontWeight: '500' as const,
+    color: Colors.dark.error,
+  },
+  deletingText: {
+    fontSize: 16,
+    fontWeight: '500' as const,
+    color: Colors.dark.error,
+  },
+  deleteDescription: {
+    fontSize: 13,
+    color: Colors.dark.subtext,
+    lineHeight: 18,
+    marginBottom: 12,
   },
 });
