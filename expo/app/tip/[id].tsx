@@ -8,7 +8,7 @@ import { Star, Clock, BarChart, Check, Plus, X, Camera, Brain, ArrowRight, Refre
 import { useUserStore } from '@/store/user-store';
 import { Routine, HaircutSuggestion, BeardStyleSuggestion, HaircutAnalysis, BeardAnalysis } from '@/types';
 import * as ImagePicker from 'expo-image-picker';
-import { trpcClient } from '@/lib/trpc';
+import { analyzeBeard as requestBeardAnalysis, analyzeHaircut as requestHaircutAnalysis, photoToDataUrl, useApiToken } from '@/lib/api';
 
 export default function TipDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -17,6 +17,7 @@ export default function TipDetailScreen() {
   const addRoutine = useUserStore(state => state.addRoutine);
   const setHaircutAnalysis = useUserStore(state => state.setHaircutAnalysis);
   const setBeardAnalysis = useUserStore(state => state.setBeardAnalysis);
+  const getToken = useApiToken();
   
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedFrequency, setSelectedFrequency] = useState<'daily' | 'weekly' | 'monthly'>('daily');
@@ -110,9 +111,8 @@ export default function TipDetailScreen() {
     setHaircutPhotoError(null);
 
     try {
-      const result = await trpcClient.haircut.analyze.mutate({
-        photoUri: haircutPhoto,
-      });
+      const photoBase64 = await photoToDataUrl(haircutPhoto);
+      const result = await requestHaircutAnalysis(photoBase64, getToken);
 
       const normalized: HaircutAnalysis = {
         photoUri: haircutPhoto,
@@ -120,7 +120,7 @@ export default function TipDetailScreen() {
         hairType: result?.hairType ?? 'straight',
         hairLength: result?.hairLength ?? 'medium',
         faceShapeDescription: result?.suggestions?.faceShapeDescription ?? '',
-        suggestions: result?.suggestions?.haircuts ?? [],
+        suggestions: (result?.suggestions?.haircuts ?? []) as HaircutSuggestion[],
         analysisDate: result?.analysisDate ?? new Date().toISOString(),
       };
 
@@ -128,7 +128,7 @@ export default function TipDetailScreen() {
       setHaircutAnalysis(normalized);
     } catch (error) {
       console.error('Error analyzing haircut:', error);
-      setHaircutPhotoError('Failed to analyze photo. Please try again.');
+      setHaircutPhotoError(error instanceof Error && error.message ? error.message : 'Failed to analyze photo. Please try again.');
     } finally {
       setIsAnalyzingHaircut(false);
     }
@@ -169,9 +169,8 @@ export default function TipDetailScreen() {
     setBeardPhotoError(null);
 
     try {
-      const result = await trpcClient.beard.analyze.mutate({
-        photoUri: beardPhoto,
-      });
+      const photoBase64 = await photoToDataUrl(beardPhoto);
+      const result = await requestBeardAnalysis(photoBase64, getToken);
 
       const normalized: BeardAnalysis = {
         photoUri: beardPhoto,
@@ -179,7 +178,7 @@ export default function TipDetailScreen() {
         beardDensity: result?.beardDensity ?? 'medium',
         currentStyle: result?.currentStyle ?? 'stubble',
         faceShapeDescription: result?.suggestions?.faceShapeDescription ?? '',
-        suggestions: result?.suggestions?.beardStyles ?? [],
+        suggestions: (result?.suggestions?.beardStyles ?? []) as BeardStyleSuggestion[],
         analysisDate: result?.analysisDate ?? new Date().toISOString(),
       };
 
@@ -187,7 +186,7 @@ export default function TipDetailScreen() {
       setBeardAnalysis(normalized);
     } catch (error) {
       console.error('Error analyzing beard:', error);
-      setBeardPhotoError('Failed to analyze photo. Please try again.');
+      setBeardPhotoError(error instanceof Error && error.message ? error.message : 'Failed to analyze photo. Please try again.');
     } finally {
       setIsAnalyzingBeard(false);
     }

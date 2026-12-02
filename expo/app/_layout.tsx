@@ -7,7 +7,6 @@ import { useEffect } from "react";
 import { Platform, ActivityIndicator, View, StyleSheet } from "react-native";
 import Colors from "@/constants/colors";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { trpc, trpcClient } from "@/lib/trpc";
 import { ClerkProvider, useAuth } from "@clerk/clerk-expo";
 import { tokenCache } from "@/lib/auth-token-cache";
 import { RevenueCatProvider } from "@/store/revenuecat-store";
@@ -67,11 +66,9 @@ export default function RootLayout() {
 
   const content = (
     <QueryClientProvider client={queryClient}>
-      <trpc.Provider client={trpcClient} queryClient={queryClient}>
-        <RevenueCatProvider>
-          {HAS_CLERK ? <AuthGate /> : <RootLayoutNav />}
-        </RevenueCatProvider>
-      </trpc.Provider>
+      <RevenueCatProvider>
+        {HAS_CLERK ? <AuthGate /> : <RootLayoutNav />}
+      </RevenueCatProvider>
     </QueryClientProvider>
   );
 

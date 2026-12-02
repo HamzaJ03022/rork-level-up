@@ -1,42 +1,11 @@
-import { Hono } from "hono";
-import { trpcServer } from "@hono/trpc-server";
-import { cors } from "hono/cors";
-import { appRouter } from "./trpc/app-router";
-import { createContext } from "./trpc/create-context";
-
-// app will be mounted at /api
-const app = new Hono();
-
-// Enable CORS for all routes
-app.use("*", cors());
-
-// Mount tRPC router at /trpc
-app.use(
-  "/trpc/*",
-  trpcServer({
-    endpoint: "/api/trpc",
-    router: appRouter,
-    createContext,
-  })
-);
-
-// Simple health check endpoint
-app.get("/", (c) => {
-  return c.json({ status: "ok", message: "API is running" });
-});
-
-// ─── Legal documents ──────────────────────────────────────────────────────────
-// Served as HTML so the in-app legal links (constants/legal.ts) point to real,
-// reachable URLs — required by App Store Review Guideline 5.1.1 and the Google
-// Play data-safety policy.
-//
-// ⚠️ UPDATE before launch: replace SUPPORT_EMAIL with the real support inbox.
+// Legal documents served as HTML for the in-app links and the store listings.
+// UPDATE before launch: replace SUPPORT_EMAIL with the real support inbox.
 
 const APP_NAME = "Level Up";
 const SUPPORT_EMAIL = "support@4yit.com";
 const EFFECTIVE_DATE = "October 8, 2026";
 
-const page = (title: string, body: string): string => `<!DOCTYPE html>
+export const page = (title: string, body: string): string => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -57,13 +26,12 @@ const page = (title: string, body: string): string => `<!DOCTYPE html>
 <body><main><h1>${title}</h1><p class="meta">${APP_NAME} · Effective ${EFFECTIVE_DATE}</p>${body}</main></body>
 </html>`;
 
-app.get("/legal/terms", (c) => {
-  return c.html(
-    page(
+export const termsHtml = (): string =>
+  page(
       "Terms of Service",
       `
 <h2>1. Acceptance</h2>
-<p>By downloading, installing, or using the ${APP_NAME} mobile application (the "App"), you agree to these Terms of Service ("Terms") and our <a href="/api/legal/privacy">Privacy Policy</a>. If you do not agree, do not use the App.</p>
+<p>By downloading, installing, or using the ${APP_NAME} mobile application (the "App"), you agree to these Terms of Service ("Terms") and our <a href="/legal/privacy">Privacy Policy</a>. If you do not agree, do not use the App.</p>
 
 <h2>2. The Service</h2>
 <p>${APP_NAME} provides men's self-improvement content, routine tracking, progress photo journaling, and AI-generated appearance and grooming feedback. The App is provided for personal, non-commercial use.</p>
@@ -92,13 +60,10 @@ app.get("/legal/terms", (c) => {
 <h2>10. Contact</h2>
 <p>Questions about these Terms: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>
 `
-    )
   );
-});
 
-app.get("/legal/privacy", (c) => {
-  return c.html(
-    page(
+export const privacyHtml = (): string =>
+  page(
       "Privacy Policy",
       `
 <p>This policy explains what ${APP_NAME} collects, how it is used, and the choices you have.</p>
@@ -133,8 +98,4 @@ app.get("/legal/privacy", (c) => {
 <h2>10. Contact</h2>
 <p>Privacy questions or requests: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>
 `
-    )
   );
-});
-
-export default app;

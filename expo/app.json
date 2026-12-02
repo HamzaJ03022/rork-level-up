@@ -16,7 +16,6 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.4yit.levelup",
-      "usesAppleSignIn": true,
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Level Up uses your photo library so you can upload face and body progress photos for AI analysis.",
         "NSCameraUsageDescription": "Level Up uses your camera so you can take face and body progress photos for AI analysis."
@@ -60,8 +59,7 @@
         {
           "configureAndroidBackup": true
         }
-      ],
-      "expo-apple-authentication"
+      ]
     ],
     "experiments": {
       "typedRoutes": true

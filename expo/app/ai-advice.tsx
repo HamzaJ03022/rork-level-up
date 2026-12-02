@@ -6,8 +6,7 @@ import { useUserStore } from '@/store/user-store';
 import { Brain, RefreshCw, ArrowLeft, Camera } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { AIAnalysisResult } from '@/types';
-import { trpc } from '@/lib/trpc';
-import { convertImageToBase64 } from '@/lib/image-utils';
+import { analyzeAppearance, photoToDataUrl, useApiToken } from '@/lib/api';
 
 export default function AIAdviceScreen() {
   const router = useRouter();
@@ -62,19 +61,7 @@ export default function AIAdviceScreen() {
     }
   };
   
-  const analyzeAppearanceMutation = trpc.ai.analyzeAppearance.useMutation({
-    onSuccess: (data) => {
-      console.log('Analysis successful:', data);
-      setAIAnalysis(data);
-      setNewFacePhoto(null);
-      setNewBodyPhoto(null);
-      setPhotoError(null);
-    },
-    onError: (error) => {
-      console.error('Error during analysis:', error);
-      setPhotoError(error.message || 'Failed to analyze photos. Please try again.');
-    },
-  });
+  const getToken = useApiToken();
 
   const getNewAnalysis = async () => {
     setIsAnalyzing(true);
@@ -90,21 +77,26 @@ export default function AIAdviceScreen() {
         return;
       }
       
-      console.log('Converting images to base64...');
-      const facePhotoBase64 = facePhotoToUse ? await convertImageToBase64(facePhotoToUse) : undefined;
-      const bodyPhotoBase64 = bodyPhotoToUse ? await convertImageToBase64(bodyPhotoToUse) : undefined;
+      const [facePhotoBase64, bodyPhotoBase64] = await Promise.all([
+        facePhotoToUse ? photoToDataUrl(facePhotoToUse) : Promise.resolve(undefined),
+        bodyPhotoToUse ? photoToDataUrl(bodyPhotoToUse) : Promise.resolve(undefined),
+      ]);
       
-      console.log('Sending to AI for analysis...');
-      await analyzeAppearanceMutation.mutateAsync({
-        facePhotoBase64,
-        bodyPhotoBase64,
-        userGoals: profile?.selectedMotivationalGoals || [],
-        currentRoutines: profile?.currentRoutines || [],
-      });
-      
+      const data = await analyzeAppearance(
+        {
+          facePhotoBase64,
+          bodyPhotoBase64,
+          userGoals: profile?.selectedMotivationalGoals || [],
+          currentRoutines: profile?.currentRoutines || [],
+        },
+        getToken
+      );
+      setAIAnalysis(data);
+      setNewFacePhoto(null);
+      setNewBodyPhoto(null);
     } catch (error) {
       console.error('Error during analysis:', error);
-      setPhotoError('Failed to analyze photos. Please try again.');
+      setPhotoError(error instanceof Error && error.message ? error.message : 'Failed to analyze photos. Please try again.');
     } finally {
       setIsAnalyzing(false);
     }
